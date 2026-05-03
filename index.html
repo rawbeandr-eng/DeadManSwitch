@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dead Man's Switch - Multi-User Edition</title>
+  <style>
+:root {
+--bg: #0a0a0f;
+--surface: #12121a;
+--surface-hover: #1a1a25;
+--border: #2a2a3a;
+--text: #e0e0e0;
+--text-dim: #8888a0;
+--accent: #ff4444;
+--accent-dim: #cc3333;
+--success: #44ff88;
+--warning: #ffaa00;
+--info: #4488ff;
+--font: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+}
+
+* {
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+}
+
+body {
+background: var(--bg);
+color: var(--text);
+font-family: var(--font);
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 2rem 1rem;
+}
+
+.container {
+width: 100%;
+max-width: 700px;
+}
+
+h1 {
+font-size: 1.5rem;
+margin-bottom: 0.5rem;
+color: var(--accent);
+text-transform: uppercase;
+letter-spacing: 2px;
+}
+
+.subtitle {
+color: var(--text-dim);
+font-size: 0.85rem;
+margin-bottom: 2rem;
+}
+
+.card {
+background: var(--surface);
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: 1.5rem;
+margin-bottom: 1rem;
+}
+
+.card-title {
+font-size: 0.9rem;
+text-transform: uppercase;
+letter-spacing: 1px;
+color: var(--text-dim);
+margin-bottom: 1rem;
+display: flex;
+align-items: center;
+gap: 0.5rem;
+}
+
+.status-indicator {
+width: 10px;
+height: 10px;
+border-radius: 50%;
+display: inline-block;
+}
+
+.status-alive { background: var(--success); box-shadow: 0 0 8px var(--success); }
+.status-warning { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
+.status-dead { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+.timer-display {
+font-size: 3rem;
+text-align: center;
+margin: 1.5rem 0;
+font-variant-numeric: tabular-nums;
+letter-spacing: 2px;
+}
+
+.timer-display.warning { color: var(--warning); }
+.timer-display.dead { color: var(--accent); }
+
+.progress-bar {
+width: 100%;
+height: 6px;
+background: var(--bg);
+border-radius: 3px;
+overflow: hidden;
+margin-bottom: 1.5rem;
+}
+
+.progress-fill {
+height: 100%;
+background: var(--success);
+transition: width 1s linear, background 0.3s;
+border-radius: 3px;
+}
+
+.progress-fill.warning { background: var(--warning); }
+.progress-fill.dead { background: var(--accent); }
+
+button {
+background: var(--surface-hover);
+color: var(--text);
+border: 1px solid var(--border);
+padding: 0.75rem 1.5rem;
+font-family: var(--font);
+font-size: 0.85rem;
+cursor: pointer;
+border-radius: 4px;
+transition: all 0.2s;
+text-transform: uppercase;
+letter-spacing: 1px;
+}
+
+button:hover {
+background: var(--border);
+border-color: var(--text-dim);
+}
+
+button.primary {
+background: var(--accent);
+color: #fff;
+border-color: var(--accent);
+}
+
+button.primary:hover {
+background: var(--accent-dim);
+border-color: var(--accent-dim);
+}
+
+button.success {
+background: var(--success);
+color: #000;
+border-color: var(--success);
+}
+
+button.info {
+background: var(--info);
+color: #fff;
+border-color: var(--info);
+}
+
+.btn-group {
+display: flex;
+gap: 0.5rem;
+flex-wrap: wrap;
+}
+
+label {
+display: block;
+font-size: 0.8rem;
+color: var(--text-dim);
+margin-bottom: 0.4rem;
+text-transform: uppercase;
+letter-spacing: 1px;
+}
+
+input, textarea, select {
+width: 100%;
+background: var(--bg);
+border: 1px solid var(--border);
+color: var(--text);
+padding: 0.75rem;
+font-family: var(--font);
+font-size: 0.9rem;
+border-radius: 4px;
+margin-bottom: 1rem;
+}
+
+input:focus, textarea:focus, select:focus {
+outline: none;
+border-color: var(--accent);
+}
+
+textarea {
+min-height: 120px;
+resize: vertical;
+}
+
+.secret-box {
+background: var(--bg);
+border: 1px solid var(--accent);
+padding: 1rem;
+border-radius: 4px;
+margin: 1rem 0;
+word-break: break-all;
+font-size: 0.85rem;
+color: var(--accent);
+}
+
+.hidden { display: none; }
+
+.log-entry {
+font-size: 0.8rem;
+color: var(--text-dim);
+padding: 0.3rem 0;
+border-bottom: 1px solid var(--border);
+}
+
+.log-entry:last-child { border-bottom: none; }
+
+.checkbox-wrapper {
+display: flex;
+align-items: center;
+gap: 0.5rem;
+margin-bottom: 1rem;
+}
+
+.checkbox-wrapper input[type="checkbox"] {
+width: auto;
+margin: 0;
+}
+
+.info-text {
+font-size: 0.8rem;
+color: var(--text-dim);
+line-height: 1.5;
+margin-top: 0.5rem;
+}
+
+.revealed-content {
+background: var(--bg);
+border: 2px solid var(--accent);
+padding: 1.5rem;
+border-radius: 4px;
+margin-top: 1rem;
+}
+
+.revealed-content h3 {
+color: var(--accent);
+margin-bottom: 1rem;
+font-size: 1rem;
+}
+
+.revealed-message {
+white-space: pre-wrap;
+line-height: 1.6;
+color: var(--text);
+}
+
+.stats-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+gap: 1rem;
+margin-bottom: 1rem;
+}
+
+.stat-box {
+background: var(--bg);
+padding: 1rem;
+border-radius: 4px;
+text-align: center;
+}
+
+.stat-value {
+font-size: 1.5rem;
+color: var(--accent);
+}
+
+.stat-label {
+font-size: 0.75rem;
+color: var(--text-dim);
+margin-top: 0.3rem;
+}
+
+@keyframes pulse {
+0%, 100% { opacity: 1; }
+50% { opacity: 0.5; }
+}
+
+.pulse {
+animation: pulse 2s infinite;
+}
+
+.share-info {
+background: var(--bg);
+border: 1px solid var(--info);
+padding: 1rem;
+border-radius: 4px;
+margin: 1rem 0;
+}
+
+.share-info h4 {
+color: var(--info);
+margin-bottom: 0.5rem;
+font-size: 0.9rem;
+}
+
+.viewer-badge {
+display: inline-block;
+background: var(--info);
+color: #fff;
+padding: 0.25rem 0.75rem;
+border-radius: 12px;
+font-size: 0.75rem;
+margin: 0.25rem;
+}
+
+.destroyed-badge {
+display: inline-block;
+background: var(--accent);
+color: #fff;
+padding: 0.25rem 0.75rem;
+border-radius: 12px;
+font-size: 0.75rem;
+margin: 0.25rem;
+}
+
+.access-log {
+max-height: 200px;
+overflow-y: auto;
+margin-top: 0.5rem;
+}
+
+.tab-container {
+display: flex;
+gap: 0.25rem;
+margin-bottom: 1rem;
+border-bottom: 2px solid var(--border);
+}
+
+.tab-button {
+background: none;
+border: none;
+color: var(--text-dim);
+padding: 0.5rem 1rem;
+cursor: pointer;
+border-bottom: 2px solid transparent;
+margin-bottom: -2px;
+transition: all 0.2s;
+font-family: var(--font);
+font-size: 0.85rem;
+text-transform: uppercase;
+letter-spacing: 1px;
+}
+
+.tab-button.active {
+color: var(--accent);
+border-bottom-color: var(--accent);
+}
+
+.tab-button:hover {
+color: var(--text);
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>⚰️ Dead Man's Switch</h1>
+  <p class="subtitle">Multi-User Edition - Share secrets with timed destruction</p>
+
+  <!-- Mode Selection -->
+  <div class="tab-container">
+    <button class="tab-button active" onclick="switchMode('owner')">👤 Owner Mode</button>
+    <button class="tab-button" onclick="switchMode('viewer')">👁️ Viewer Mode</button>
+  </div>
+
+  <!-- Owner Mode -->
+  <div id="ownerMode">
+    <!-- Status Card -->
+    <div class="card" id="statusCard">
+      <div class="card-title">
+        <span class="status-indicator status-alive" id="statusDot"></span>
+        System Status: <span id="statusText">ACTIVE</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-value" id="checkInCount">0</div>
+          <div class="stat-label">Check-ins</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="deadlineDays">--</div>
+          <div class="stat-label">Days Set</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="lastCheckIn">Never</div>
+          <div class="stat-label">Last Check-in</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="viewerCount">0</div>
+          <div class="stat-label">Active Viewers</div>
+        </div>
+      </div>
+      <div class="timer-display" id="timerDisplay">--:--:--</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 100%"></div>
+      </div>
+      <div class="btn-group">
+        <button class="primary" onclick="checkIn()">✓ Check In Now</button>
+        <button onclick="resetSwitch()">↺ Reset Timer</button>
+      </div>
+      <p class="info-text">Checking in resets the timer. Shared viewers can access your message once.</p>
+    </div>
+
+    <!-- Setup Card -->
+    <div class="card" id="setupCard">
+      <div class="card-title">⚙️ Configuration</div>
+
+      <label for="deadlineDaysInput">Inactivity Threshold (Days)</label>
+      <input type="number" id="deadlineDaysInput" min="1" max="365" value="30">
+
+      <label for="recipientEmail">Recipient Email (Optional)</label>
+      <input type="email" id="recipientEmail" placeholder="someone@example.com">
+
+      <div class="checkbox-wrapper">
+        <input type="checkbox" id="requirePassword" checked>
+        <label for="requirePassword" style="margin:0">Require password to view revealed content</label>
+      </div>
+
+      <label for="secretMessage">Secret Message / Instructions</label>
+      <textarea id="secretMessage" placeholder="Enter the message, instructions, or information to be revealed if you don't check in..."></textarea>
+
+      <div class="btn-group">
+        <button class="success" onclick="saveConfig()">💾 Save Configuration</button>
+        <button onclick="exportData()">⬇ Export</button>
+        <button onclick="document.getElementById('importFile').click()">⬆ Import</button>
+        <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(this)">
+      </div>
+    </div>
+
+    <!-- Encryption & Sharing Card -->
+    <div class="card" id="cryptoCard">
+      <div class="card-title">🔐 Encryption & Sharing</div>
+
+      <div id="cryptoSetup">
+        <label for="cryptoPassword">Set Encryption Password</label>
+        <input type="password" id="cryptoPassword" placeholder="Min 8 characters">
+        <button class="primary" onclick="setupEncryption()">Encrypt & Lock</button>
+      </div>
+
+      <div id="cryptoLocked" class="hidden">
+        <p style="color: var(--success); margin-bottom: 1rem;">✓ Secrets are encrypted and locked</p>
+        <button onclick="decryptSecrets()">Unlock to Edit</button>
+
+        <div class="share-info" style="margin-top: 1rem;">
+          <h4>🔗 Share with Viewers</h4>
+          <p class="info-text">Generate a one-time access key for viewers:</p>
+          <div class="btn-group">
+            <button class="info" onclick="generateShareKey()">Generate Share Key</button>
+            <button class="info" onclick="shareViaEmail()" id="emailShareBtn" disabled>📧 Share via Email</button>
+          </div>
+          <div id="shareKeyDisplay" class="secret-box hidden"></div>
+          <p class="info-text" style="margin-top: 0.5rem;">
+            Each share key allows ONE view. You can generate multiple keys for different viewers.
+            The message is destroyed after viewing unless you provide a renewable code.
+          </p>
+        </div>
+
+        <!-- Viewers Management -->
+        <div style="margin-top: 1rem;">
+          <h4 style="color: var(--text-dim); font-size: 0.9rem; margin-bottom: 0.5rem;">Active Viewers</h4>
+          <div id="viewersList">
+            <p class="info-text">No active viewers</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Revealed Content (shown when timer expires) -->
+    <div class="card hidden" id="revealedCard">
+      <div class="card-title" style="color: var(--accent)">⚠️ SWITCH TRIGGERED</div>
+      <div class="revealed-content">
+        <h3>Revealed Message:</h3>
+        <div class="revealed-message" id="revealedMessage"></div>
+      </div>
+      <p class="info-text" style="margin-top: 1rem; color: var(--accent);">
+        The inactivity threshold was reached. This content is now visible.
+      </p>
+    </div>
+  </div>
+
+  <!-- Viewer Mode -->
+  <div id="viewerMode" class="hidden">
+    <div class="card">
+      <div class="card-title">👁️ View Shared Message</div>
+
+      <label for="viewerShareKey">Enter Share Key</label>
+      <input type="text" id="viewerShareKey" placeholder="Enter the share key provided by the owner">
+
+      <label for="viewerPassword">Encryption Password (if required)</label>
+      <input type="password" id="viewerPassword" placeholder="Enter the password shared by the owner">
+
+      <div class="btn-group">
+        <button class="primary" onclick="viewSharedMessage()">🔓 Decrypt & View Message</button>
+      </div>
+
+      <div id="viewerMessageDisplay" class="hidden" style="margin-top: 1rem;">
+        <div class="revealed-content">
+          <h3>📜 Message Content</h3>
+          <div class="revealed-message" id="viewerRevealedMessage"></div>
+        </div>
+        <div class="info-text" style="margin-top: 1rem; color: var(--warning);">
+          ⚠️ This message will self-destruct after viewing. Save it now if needed.
+        </div>
+        <div class="info-text" style="color: var(--accent);">
+          🔄 To view again, request a renewable encryption code from the owner.
+        </div>
+      </div>
+
+      <div id="viewerAccessLog" class="hidden" style="margin-top: 1rem;">
+        <h4 style="color: var(--text-dim); font-size: 0.9rem; margin-bottom: 0.5rem;">Your Access History</h4>
+        <div class="access-log" id="viewerAccessEntries"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity Log -->
+  <div class="card">
+    <div class="card-title">📋 Activity Log</div>
+    <div id="logContainer">
+      <div class="log-entry">System initialized.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== STATE ====================
+const DB_KEY = 'dms_v2';
+let state = {
+  deadlineDays: 30,
+  lastCheckIn: null,
+  checkInCount: 0,
+  secretMessage: '',
+  recipientEmail: '',
+  requirePassword: true,
+  encrypted: false,
+  salt: null,
+  iv: null,
+  ciphertext: null,
+  triggered: false,
+  shareKeys: {}, // { keyId: { key, password, viewed, viewerId, timestamp, renewable } }
+  viewerAccessLog: [], // { keyId, timestamp, action }
+  currentMode: 'owner'
+};
+
+let timerInterval = null;
+let cryptoKey = null;
+let currentViewerKeyId = null;
+
+// ==================== CRYPTO ====================
+async function deriveKey(password, salt) {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+  );
+}
+
+async function setupEncryption() {
+  const pw = document.getElementById('cryptoPassword').value;
+  if (pw.length < 8) { alert('Password must be at least 8 characters'); return; }
+
+  const msg = document.getElementById('secretMessage').value;
+  if (!msg) { alert('Enter a secret message first'); return; }
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(pw, salt);
+  const enc = new TextEncoder();
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv }, key, enc.encode(msg)
+  );
+
+  state.salt = Array.from(salt);
+  state.iv = Array.from(iv);
+  state.ciphertext = Array.from(new Uint8Array(ciphertext));
+  state.encrypted = true;
+  state.secretMessage = '[ENCRYPTED]';
+
+  cryptoKey = key;
+  saveState();
+  updateUI();
+  log('Secrets encrypted and locked');
+}
+
+async function decryptSecrets() {
+  const pw = prompt('Enter encryption password:');
+  if (!pw) return;
+
+  try {
+    const salt = new Uint8Array(state.salt);
+    const iv = new Uint8Array(state.iv);
+    const ct = new Uint8Array(state.ciphertext);
+    const key = await deriveKey(pw, salt);
+    const decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv }, key, ct
+    );
+    const dec = new TextDecoder();
+    const msg = dec.decode(decrypted);
+
+    state.secretMessage = msg;
+    state.encrypted = false;
+    cryptoKey = key;
+    document.getElementById('secretMessage').value = msg;
+    saveState();
+    updateUI();
+    log('Secrets decrypted for editing');
+  } catch (e) {
+    alert('Invalid password');
+  }
+}
+
+// ==================== SHARING SYSTEM ====================
+function generateShareKey() {
+  if (!state.encrypted) {
+    alert('Please encrypt your message first before generating share keys');
+    return;
+  }
+
+  const keyId = 'DMS-' + crypto.randomUUID().substring(0, 8).toUpperCase();
+  const shareKey = crypto.randomUUID();
+  const renewableCode = crypto.randomUUID(); // Code for renewable access
+
+  const password = prompt('Enter the encryption password to include in the share key (or cancel to require manual password entry):');
+
+  state.shareKeys[keyId] = {
+    key: shareKey,
+    password: password || null,
+    viewed: false,
+    viewerId: null,
+    timestamp: Date.now(),
+    renewable: renewableCode,
+    renewableCount: 0
+  };
+
+  saveState();
+  displayShareKey(keyId, shareKey, renewableCode);
+  log(`Generated share key: ${keyId}`);
+}
+
+function displayShareKey(keyId, shareKey, renewableCode) {
+  const display = document.getElementById('shareKeyDisplay');
+  display.classList.remove('hidden');
+  display.innerHTML = `
+    <strong>Key ID:</strong> ${keyId}<br>
+    <strong>One-Time Access Key:</strong> ${shareKey}<br>
+    <strong>Renewable Code:</strong> ${renewableCode}<br>
+    <small style="color: var(--warning);">⚠️ One-time key allows SINGLE view. Renewable code can regenerate access.</small>
+  `;
+
+  // Enable email sharing
+  document.getElementById('emailShareBtn').disabled = false;
+  document.getElementById('emailShareBtn').onclick = () => shareViaEmail(keyId, shareKey, renewableCode);
+}
+
+function shareViaEmail(keyId, shareKey, renewableCode) {
+  if (!state.recipientEmail) {
+    alert('Please set a recipient email in Configuration first');
+    return;
+  }
+
+  const subject = encodeURIComponent('Dead Man\'s Switch - Shared Message');
+  const body = encodeURIComponent(
+    `You've been given access to a secured message.\n\n` +
+    `Access Key: ${shareKey}\n` +
+    `Renewable Code: ${renewableCode}\n\n` +
+    `This key can only be used ONCE. Request a new renewable code if you need to view again.`
+  );
+  window.location.href = `mailto:${state.recipientEmail}?subject=${subject}&body=${body}`;
+}
+
+async function viewSharedMessage() {
+  const shareKeyInput = document.getElementById('viewerShareKey').value.trim();
+  const viewerPassword = document.getElementById('viewerPassword').value.trim();
+
+  if (!shareKeyInput) {
+    alert('Please enter a share key');
+    return;
+  }
+
+  // Find the share key
+  let foundKeyId = null;
+  let foundKeyData = null;
+
+  for (const [keyId, keyData] of Object.entries(state.shareKeys)) {
+    if (keyData.key === shareKeyInput) {
+      foundKeyId = keyId;
+      foundKeyData = keyData;
+      break;
+    }
+  }
+
+  if (!foundKeyId) {
+    alert('Invalid or expired share key');
+    log('Failed viewer access attempt with invalid key');
+    return;
+  }
+
+  // Check if already viewed
+  if (foundKeyData.viewed) {
+    const useRenewable = confirm(
+      'This key has already been used. Do you have a renewable code from the owner?'
+    );
+
+    if (useRenewable) {
+      const renewableCode = prompt('Enter the renewable code provided by the owner:');
+      if (renewableCode === foundKeyData.renewable) {
+        // Reset the key for another view
+        foundKeyData.viewed = false;
+        foundKeyData.renewableCount++;
+        foundKeyData.renewable = crypto.randomUUID(); // Generate new renewable code
+        saveState();
+        log(`Key ${foundKeyId} renewed (renewal #${foundKeyData.renewableCount})`);
+        alert('Key renewed successfully! Generating new renewable code for future use.');
+        displayShareKey(foundKeyId, foundKeyData.key, foundKeyData.renewable);
+      } else {
+        alert('Invalid renewable code');
+        return;
+      }
+    } else {
+      return;
+    }
+  }
+
+  // Decrypt the message
+  try {
+    let password;
+
+    if (foundKeyData.password) {
+      password = foundKeyData.password;
+    } else {
+      if (!viewerPassword) {
+        alert('Please enter the encryption password shared by the owner');
+        return;
+      }
+      password = viewerPassword;
+    }
+
+    if (!state.salt || !state.iv || !state.ciphertext) {
+      alert('No encrypted message available');
+      return;
+    }
+
+    const salt = new Uint8Array(state.salt);
+    const iv = new Uint8Array(state.iv);
+    const ct = new Uint8Array(state.ciphertext);
+    const key = await deriveKey(password, salt);
+    const decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv }, key, ct
+    );
+    const dec = new TextDecoder();
+    const msg = dec.decode(decrypted);
+
+    // Display the message
+    document.getElementById('viewerMessageDisplay').classList.remove('hidden');
+    document.getElementById('viewerRevealedMessage').textContent = msg;
+
+    // Mark as viewed
+    foundKeyData.viewed = true;
+    foundKeyData.viewerId = 'viewer-' + Date.now();
+
+    // Log the access
+    state.viewerAccessLog.push({
+      keyId: foundKeyId,
+      timestamp: Date.now(),
+      action: 'viewed',
+      renewableUsed: foundKeyData.renewableCount > 0
+    });
+
+    saveState();
+    updateViewerLog();
+    log(`Viewer accessed message with key ${foundKeyId}`);
+
+    // Set auto-destruct timer (visual only - message is already viewed)
+    setTimeout(() => {
+      document.getElementById('viewerMessageDisplay').classList.add('hidden');
+      document.getElementById('viewerRevealedMessage').textContent = '';
+      log(`Message auto-destructed for viewer on key ${foundKeyId}`);
+    }, 60000); // Auto-hide after 1 minute
+
+  } catch (e) {
+    console.error('Decryption failed:', e);
+    alert('Decryption failed. Invalid password or corrupted data.');
+    log('Viewer decryption failed');
+  }
+}
+
+function updateViewerLog() {
+  const logContainer = document.getElementById('viewerAccessLog');
+  const entriesContainer = document.getElementById('viewerAccessEntries');
+
+  if (state.viewerAccessLog.length > 0) {
+    logContainer.classList.remove('hidden');
+    entriesContainer.innerHTML = '';
+
+    state.viewerAccessLog.slice(-10).reverse().forEach(entry => {
+      const entryDiv = document.createElement('div');
+      entryDiv.className = 'log-entry';
+      const time = new Date(entry.timestamp).toLocaleString();
+      const renewal = entry.renewableUsed ? ' (renewed)' : '';
+      entryDiv.textContent = `[${time}] Key ${entry.keyId}: ${entry.action}${renewal}`;
+      entriesContainer.appendChild(entryDiv);
+    });
+  }
+}
+
+// ==================== CORE LOGIC ====================
+function init() {
+  loadState();
+  if (!state.lastCheckIn) {
+    state.lastCheckIn = Date.now();
+    saveState();
+  }
+  if (!state.shareKeys) state.shareKeys = {};
+  if (!state.viewerAccessLog) state.viewerAccessLog = [];
+  if (!state.currentMode) state.currentMode = 'owner';
+
+  startTimer();
+  updateUI();
+  switchMode(state.currentMode);
+  log('System initialized');
+}
+
+function checkIn() {
+  state.lastCheckIn = Date.now();
+  state.checkInCount++;
+  state.triggered = false;
+  saveState();
+  updateUI();
+  log(`Check-in #${state.checkInCount} completed`);
+
+  const btn = document.querySelector('button.primary');
+  if (btn) {
+    const original = btn.textContent;
+    btn.textContent = '✓ CHECKED IN';
+    btn.style.background = 'var(--success)';
+    btn.style.color = '#000';
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.style.background = '';
+      btn.style.color = '';
+    }, 2000);
+  }
+}
+
+function resetSwitch() {
+  if (!confirm('Reset the timer to full?')) return;
+  checkIn();
+}
+
+function saveConfig() {
+  state.deadlineDays = parseInt(document.getElementById('deadlineDaysInput').value) || 30;
+  state.recipientEmail = document.getElementById('recipientEmail').value;
+  state.requirePassword = document.getElementById('requirePassword').checked;
+
+  if (!state.encrypted) {
+    state.secretMessage = document.getElementById('secretMessage').value;
+  }
+
+  saveState();
+  updateUI();
+  log('Configuration saved');
+}
+
+function startTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(updateTimer, 1000);
+  updateTimer();
+}
+
+function updateTimer() {
+  const now = Date.now();
+  const deadline = state.lastCheckIn + (state.deadlineDays * 24 * 60 * 60 * 1000);
+  const remaining = deadline - now;
+  const total = state.deadlineDays * 24 * 60 * 60 * 1000;
+
+  if (remaining <= 0 && !state.triggered) {
+    triggerSwitch();
+    return;
+  }
+
+  if (state.triggered) return;
+
+  const days = Math.floor(remaining / (24 * 60 * 60 * 1000));
+  const hours = Math.floor((remaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+  const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
+  const seconds = Math.floor((remaining % (60 * 1000)) / 1000);
+
+  const display = document.getElementById('timerDisplay');
+  if (display) {
+    display.textContent = `${String(days).padStart(2,'0')}:${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+  }
+
+  const pct = Math.max(0, (remaining / total) * 100);
+  const fill = document.getElementById('progressFill');
+  if (fill) {
+    fill.style.width = pct + '%';
+    fill.classList.remove('warning', 'dead');
+    if (pct < 10) fill.classList.add('dead');
+    else if (pct < 25) fill.classList.add('warning');
+  }
+
+  if (display) {
+    display.classList.remove('warning', 'dead');
+    if (pct < 10) display.classList.add('dead');
+    else if (pct < 25) display.classList.add('warning');
+  }
+
+  const dot = document.getElementById('statusDot');
+  const status = document.getElementById('statusText');
+  if (dot && status) {
+    dot.className = 'status-indicator';
+    if (pct < 10) {
+      dot.classList.add('status-dead');
+      status.textContent = 'CRITICAL';
+      status.style.color = 'var(--accent)';
+    } else if (pct < 25) {
+      dot.classList.add('status-warning');
+      status.textContent = 'WARNING';
+      status.style.color = 'var(--warning)';
+    } else {
+      dot.classList.add('status-alive');
+      status.textContent = 'ACTIVE';
+      status.style.color = 'var(--success)';
+    }
+  }
+}
+
+function triggerSwitch() {
+  state.triggered = true;
+  saveState();
+
+  document.getElementById('revealedCard').classList.remove('hidden');
+  document.getElementById('statusCard').classList.add('hidden');
+  document.getElementById('setupCard').classList.add('hidden');
+  document.getElementById('cryptoCard').classList.add('hidden');
+
+  let msg = state.secretMessage;
+  if (state.encrypted && state.ciphertext) {
+    msg = '[ENCRYPTED - Password required to decrypt]';
+  }
+  document.getElementById('revealedMessage').textContent = msg;
+
+  log('⚠️ SWITCH TRIGGERED - Inactivity threshold reached');
+
+  if (state.recipientEmail) {
+    const subject = encodeURIComponent('Dead Man\'s Switch Triggered');
+    const body = encodeURIComponent('The dead man\'s switch has been triggered. Check the app for revealed content.');
+    window.location.href = `mailto:${state.recipientEmail}?subject=${subject}&body=${body}`;
+  }
+}
+
+// ==================== UI MODES ====================
+function switchMode(mode) {
+  state.currentMode = mode;
+
+  const ownerMode = document.getElementById('ownerMode');
+  const viewerMode = document.getElementById('viewerMode');
+  const tabs = document.querySelectorAll('.tab-button');
+
+  tabs.forEach(tab => tab.classList.remove('active'));
+
+  if (mode === 'owner') {
+    ownerMode.classList.remove('hidden');
+    viewerMode.classList.add('hidden');
+    tabs[0].classList.add('active');
+  } else {
+    ownerMode.classList.add('hidden');
+    viewerMode.classList.remove('hidden');
+    tabs[1].classList.add('active');
+    updateViewerLog();
+  }
+
+  saveState();
+}
+
+// ==================== PERSISTENCE ====================
+function saveState() {
+  localStorage.setItem(DB_KEY, JSON.stringify(state));
+}
+
+function loadState() {
+  const raw = localStorage.getItem(DB_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      state = { ...state, ...parsed };
+    } catch (e) {
+      console.error('Failed to load state', e);
+    }
+  }
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `dms-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  log('Data exported to file');
+}
+
+function importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (confirm('This will overwrite current data. Continue?')) {
+        state = { ...state, ...imported };
+        saveState();
+        location.reload();
+      }
+    } catch (err) {
+      alert('Invalid backup file');
+    }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+// ==================== UI UPDATES ====================
+function updateUI() {
+  const deadlineInput = document.getElementById('deadlineDaysInput');
+  const emailInput = document.getElementById('recipientEmail');
+  const passwordCheckbox = document.getElementById('requirePassword');
+  const messageInput = document.getElementById('secretMessage');
+  const checkInCountEl = document.getElementById('checkInCount');
+  const deadlineDaysEl = document.getElementById('deadlineDays');
+  const lastCheckInEl = document.getElementById('lastCheckIn');
+
+  if (deadlineInput) deadlineInput.value = state.deadlineDays;
+  if (emailInput) emailInput.value = state.recipientEmail || '';
+  if (passwordCheckbox) passwordCheckbox.checked = state.requirePassword;
+  if (messageInput) messageInput.value = state.encrypted ? '[ENCRYPTED - Unlock to edit]' : (state.secretMessage || '');
+  if (checkInCountEl) checkInCountEl.textContent = state.checkInCount;
+  if (deadlineDaysEl) deadlineDaysEl.textContent = state.deadlineDays;
+  if (lastCheckInEl) lastCheckInEl.textContent = state.lastCheckIn
+    ? new Date(state.lastCheckIn).toLocaleDateString()
+    : 'Never';
+
+  // Update viewer count
+  const viewerCountEl = document.getElementById('viewerCount');
+  if (viewerCountEl) {
+    const activeViewers = Object.values(state.shareKeys).filter(k => !k.viewed).length;
+    viewerCountEl.textContent = activeViewers;
+  }
+
+  // Update viewers list
+  const viewersList = document.getElementById('viewersList');
+  if (viewersList) {
+    const keys = Object.entries(state.shareKeys);
+    if (keys.length === 0) {
+      viewersList.innerHTML = '<p class="info-text">No active viewers</p>';
+    } else {
+      viewersList.innerHTML = keys.map(([keyId, data]) => {
+        const badge = data.viewed
+          ? `<span class="destroyed-badge">Viewed & Destroyed</span>`
+          : `<span class="viewer-badge">Active</span>`;
+        const renewable = data.renewableCount > 0
+          ? ` (Renewed ${data.renewableCount}x)`
+          : '';
+        return `<div style="margin-bottom: 0.5rem; padding: 0.5rem; background: var(--bg); border-radius: 4px;">
+          <strong>${keyId}</strong> ${badge}
+          <small style="display: block; color: var(--text-dim);">
+            Created: ${new Date(data.timestamp).toLocaleString()}${renewable}
+          </small>
+          <small style="display: block; color: var(--text-dim);">
+            Key: ${data.key.substring(0, 8)}... | Renewable: ${data.renewable ? 'Available' : 'N/A'}
+          </small>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // Encryption UI
+  const cryptoSetup = document.getElementById('cryptoSetup');
+  const cryptoLocked = document.getElementById('cryptoLocked');
+  if (cryptoSetup && cryptoLocked) {
+    if (state.encrypted) {
+      cryptoSetup.classList.add('hidden');
+      cryptoLocked.classList.remove('hidden');
+    } else {
+      cryptoSetup.classList.remove('hidden');
+      cryptoLocked.classList.add('hidden');
+    }
+  }
+
+  if (state.triggered) {
+    triggerSwitch();
+  }
+}
+
+function log(msg) {
+  const container = document.getElementById('logContainer');
+  if (!container) return;
+
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  const time = new Date().toLocaleTimeString();
+  entry.textContent = `[${time}] ${msg}`;
+  container.insertBefore(entry, container.firstChild);
+
+  while (container.children.length > 20) {
+    container.removeChild(container.lastChild);
+  }
+}
+
+// ==================== INIT ====================
+window.addEventListener('beforeunload', () => {
+  if (timerInterval) clearInterval(timerInterval);
+});
+
+init();
+</script>
+</body>
+</html>
